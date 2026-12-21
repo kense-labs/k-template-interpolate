@@ -3,10 +3,13 @@ namespace text_utf8;
 import std;
 
 struct Decoder { seen: i64 = 0, start: i64 = 0, left: i64 = 0, low: u8 = 128, high: u8 = 191, failed: bool = false }
-fn offset(d: Decoder&) -> i64 { return if d.failed || d.left > 0 { d.start } else { d.seen }; }
+inline fn offset(d: Decoder&) -> i64 { return if d.failed || d.left > 0 { d.start } else { d.seen }; }
 fn feed(d: Decoder&, s: const u8[:]) -> bool {
     if d.failed { return false; }
-    for c in s {
+    var pos: i64 = 0; let n = s.len;
+    while d.left == 0 && pos >= 0 && pos + 8 <= n { let b = s[pos..pos + 8]; if ((b[0] | b[1] | b[2] | b[3] | b[4] | b[5] | b[6] | b[7]) & 128) != 0 { break; } pos += 8; d.seen += 8; }
+    while pos >= 0 && pos < n {
+        let c = s[pos]; pos += 1;
         if d.left == 0 {
             d.start = d.seen;
             if c <= 127 {}
@@ -22,5 +25,5 @@ fn feed(d: Decoder&, s: const u8[:]) -> bool {
     }
     return true;
 }
-fn finish(d: Decoder&) -> bool { if d.left != 0 { d.failed = true; } return !d.failed; }
-fn valid(s: const u8[:]) -> bool { var d = Decoder { .. }; return feed(d, s) && finish(d); }
+inline fn finish(d: Decoder&) -> bool { if d.left != 0 { d.failed = true; } return !d.failed; }
+inline fn valid(s: const u8[:]) -> bool { var d = Decoder { .. }; return feed(d, s) && finish(d); }
