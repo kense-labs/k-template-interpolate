@@ -8,7 +8,7 @@ English | [简体中文](README.zh-CN.md)
 
 ## Overview
 
-对 JSON 对象做美元花括号插值，支持点路径、双美元转义、each 嵌套列表、if 与 unless、else、当前项与索引、可选 HTML 转义。严格拒绝缺失变量，插入值不二次执行。模板深度 0–128，可限制执行步数与输出字节。仅验证美元语法，未实现任意表达式。
+Dollar-brace `${...}` string interpolation over JSON objects with dot-paths, `$$` escapes, `#each`/`#if`/`#unless`/`else`, optional HTML escaping, `substitute_plain`, syntax `validate`, and `has_placeholders`.
 
 ## Architecture
 

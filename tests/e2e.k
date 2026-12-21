@@ -22,5 +22,11 @@ fn main() {
     assert(render::render("{% for x in arr %}{{ x.k|upcase }}{% endfor %}{% if z %}Y{% endif %}", rich_ctx, 2, false, 3, 200, 200, ro, rp) == 0 && ro[..] == "VY");
     ro.clear();
     assert(render::render("{{#each arr}}{{ k }}{{/each}}", rich_ctx, 3, false, 3, 200, 200, ro, rp) == 0 && ro[..] == "v");
+    var pl = str("");
+    assert(template_interpolate::substitute_plain("hi ${s}", rich_ctx, 64, pl) == 0 && pl[..] == "hi é中😀");
+    var vo = 0;
+    assert(template_interpolate::validate("${#if ok}${s}${/if}", 4, vo) == 0);
+    assert(template_interpolate::validate("${#if ok}${/each}", 4, vo) == 1);
+    assert(template_interpolate::has_placeholders("a ${b}") && template_interpolate::has_placeholders("a $$") && !template_interpolate::has_placeholders("plain"));
     print("E2E OK");
 }

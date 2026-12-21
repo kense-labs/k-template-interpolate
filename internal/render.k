@@ -80,17 +80,21 @@ fn lookup(nodes: const tree::Node[:], keys: const u8[:], ops: const Op[:], stack
     if id >= 0 && has { for part in split(rest, 46) { id = tree::find(nodes, keys, id, nodes[id].next, part); if id < 0 { break; } } }
     return id;
 }
-fn append(out: u8[>..]&, s: const u8[:], limit: i64) -> bool { if s.len > limit - out.len { return false; } out.append(s); return true; }
-fn emit(out: u8[>..]&, s: const u8[:], f: const u8[:], escape: bool, mode: i64, limit: i64) -> bool {
+inline fn append(out: u8[>..]&, s: const u8[:], orig_len: i64, limit: i64) -> bool { if s.len > limit - (out.len - orig_len) { return false; } out.append(s); return true; }
+inline fn emit(out: u8[>..]&, s: const u8[:], f: const u8[:], escape: bool, mode: i64, orig_len: i64, limit: i64) -> bool {
     let value = if f == "trim" || f == "strip" { trim(s) } else { s };
+    let do_esc = escape || f == "escape" || f == "e";
+    let do_up = f == "upper" || f == "upcase";
+    let do_lo = f == "lower" || f == "downcase";
+    if !do_esc && !do_up && !do_lo { return append(out, value, orig_len, limit); }
     for byte in value {
-        var c = byte; if (f == "upper" || f == "upcase") && c >= 97 && c <= 122 { c -= 32; }
-        if (f == "lower" || f == "downcase") && c >= 65 && c <= 90 { c += 32; }
-        if escape || f == "escape" || f == "e" {
+        var c = byte; if do_up && c >= 97 && c <= 122 { c -= 32; }
+        if do_lo && c >= 65 && c <= 90 { c += 32; }
+        if do_esc {
             let rep = if c == 38 { "&amp;" } else if c == 60 { "&lt;" } else if c == 62 { "&gt;" } else if c == 34 { if mode == 1 { "&#34;" } else { "&quot;" } } else if c == 39 { if mode == 3 { "&#x27;" } else { "&#39;" } } else if mode == 3 && c == 96 { "&#x60;" } else if mode == 3 && c == 61 { "&#x3D;" } else { "" };
-            if rep.len > 0 { if !append(out, rep, limit) { return false; } continue; }
+            if rep.len > 0 { if !append(out, rep, orig_len, limit) { return false; } continue; }
         }
-        if out.len >= limit { return false; } out.push(c);
+        if out.len - orig_len >= limit { return false; } out.push(c);
     }
     return true;
 }
@@ -105,10 +109,11 @@ fn render(src: const u8[:], data: const u8[:], mode: i64, escape: bool, depth: i
     var ops:   Op[>..]         = []; let rc = compile(src, mode, depth, ops, offset); if rc != 0 { return rc; }
     var nodes: tree::Node[>..] = []; var keys = str(""); var error = str("");
     if tree::parse(data, 128, nodes, keys, error, offset) != 0 || nodes[0].kind != 123 { return 3; }
-    var stack: Frame[>..] = []; var buf = str(""); var scratch = str(""); var pc = 0; var left = steps;
+    let orig_len = out.len;
+    var stack: Frame[>..] = []; var scratch = str(""); var pc = 0; var left = steps;
     while pc < ops.len {
-        let op = ops[pc]; offset = op.at; if left == 0 { return 7; } left -= 1; pc += 1;
-        if op.kind == 0 { if !append(buf, op.text, limit) { return 6; } continue; }
+        let op = ops[pc]; offset = op.at; if left == 0 { out.resize(orig_len); return 7; } left -= 1; pc += 1;
+        if op.kind == 0 { if !append(out, op.text, orig_len, limit) { out.resize(orig_len); return 6; } continue; }
         if op.kind == 4 || op.kind == 5 {
             let k = stack.len - 1; let frame = stack[k]; let open = ops[frame.op];
             if open.kind == 2 && frame.id >= 0 && nodes[frame.id].next < frame.stop {
@@ -118,14 +123,14 @@ fn render(src: const u8[:], data: const u8[:], mode: i64, escape: bool, depth: i
         }
         if op.kind == 1 && ((mode == 1 && (op.text == "loop.index" || op.text == "loop.index0")) || (mode == 2 && (op.text == "forloop.index" || op.text == "forloop.index0")) || ((mode == 3 || mode == 0) && op.text == "@index")) {
             var j = stack.len; var value = -1; while j > 0 { j -= 1; if stack[j].id >= 0 && ops[stack[j].op].kind == 2 { value = stack[j].index; break; } }
-            if value < 0 { return 4; } if ends_with(op.text, ".index") { value += 1; }
-            scratch.clear(); format(scratch, value); if !append(buf, scratch, limit) { return 6; } continue;
+            if value < 0 { out.resize(orig_len); return 4; } if ends_with(op.text, ".index") { value += 1; }
+            scratch.clear(); format(scratch, value); if !append(out, scratch, orig_len, limit) { out.resize(orig_len); return 6; } continue;
         }
         let id = lookup(nodes, keys, ops, stack, op.text, mode);
-        if id < 0 && mode < 2 { return 4; }
+        if id < 0 && mode < 2 { out.resize(orig_len); return 4; }
         if op.kind == 1 {
             if id < 0 { continue; } let n = nodes[id]; scratch.clear();
-            if n.kind == 34 { var p = n.start; if tree::string_token(data, p, scratch) != 0 { return 3; } }
+            if n.kind == 34 { var p = n.start; if tree::string_token(data, p, scratch) != 0 { out.resize(orig_len); return 3; } }
             else if n.kind != 110 { scratch.append(data[n.start..n.stop]); }
             if op.filter == "length" || op.filter == "size" {
                 var size = 0;
@@ -133,12 +138,12 @@ fn render(src: const u8[:], data: const u8[:], mode: i64, escape: bool, depth: i
                 else { for byte in scratch { if (byte & 192) != 128 { size += 1; } } }
                 scratch.clear(); format(scratch, size);
             }
-            if !emit(buf, scratch, op.filter, escape, mode, limit) { return 6; }
+            if !emit(out, scratch, op.filter, escape, mode, orig_len, limit) { out.resize(orig_len); return 6; }
         } else {
             var frame = Frame { op: pc - 1, id: -1, index: 0, stop: 0 }; var take = false;
             if op.kind == 2 {
                 if id >= 0 && nodes[id].kind != 110 {
-                    if nodes[id].kind != 91 { return 5; } frame.stop = nodes[id].next;
+                    if nodes[id].kind != 91 { out.resize(orig_len); return 5; } frame.stop = nodes[id].next;
                     if id + 1 < frame.stop { frame.id = id + 1; take = true; }
                 }
             } else { take = (id >= 0 && truth(data, nodes[id], mode)) != op.negative; }
@@ -146,5 +151,5 @@ fn render(src: const u8[:], data: const u8[:], mode: i64, escape: bool, depth: i
             stack.push(frame);
         }
     }
-    out.append(buf); offset = src.len; return 0;
+    offset = src.len; return 0;
 }

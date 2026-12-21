@@ -2,6 +2,14 @@
 
 All notable changes to `k-template-interpolate` follow [SemVer 2.0.0](https://semver.org/) and the K ecosystem versioning policy.
 
+## [0.3.0] - 2026-12-22
+
+### Added
+- Added `substitute_plain`, `validate`, and `has_placeholders`.
+
+### Changed
+- Eliminated intermediate output buffer allocation in `internal/render.k` and added a fast path for unescaped, unfiltered `emit`.
+
 ## [0.2.2] - 2026-12-21
 
 ### Performance & Verification

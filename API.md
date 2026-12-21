@@ -3,8 +3,11 @@
 建议导入名为 `template_interpolate`。以下为讨论用伪签名，未承诺 K ABI。
 
 ```text
-substitute(input, options) -> Result
-interpolate_diagnostic(error) -> Diagnostic
+substitute(src: const u8[:], context: const u8[:], html: bool, depth: i64, limit: i64, steps: i64, out: u8[>..]&, offset: i64&) -> i64
+substitute_plain(src: const u8[:], context: const u8[:], limit: i64, out: u8[>..]&) -> i64
+validate(src: const u8[:], depth: i64, offset: i64&) -> i64
+has_placeholders(src: const u8[:]) -> bool
+interpolate_diagnostic(rc: i64) -> const u8[:]
 ```
 
 | 契约 | 含义 |

@@ -16,4 +16,9 @@ fn main() {
         let ok = if valid { out[..] == want[..] && off == src.len } else { out.len == 1 && rc == (if depth < 2 { 2 } else { 6 }) };
         law(k, valid, rc == 0, ok); k += 1;
     } } } }
+    var pl = str("");
+    let prc = template_interpolate::substitute_plain("hi ${a}", "{\"a\":\"ok\"}", 32, pl);
+    var vo = 0;
+    let vrc = template_interpolate::validate("${#if a}${a}${/if}", 4, vo);
+    law(k, true, prc == 0 && vrc == 0, pl[..] == "hi ok" && template_interpolate::has_placeholders("${a}") && !template_interpolate::has_placeholders("x"));
 }
