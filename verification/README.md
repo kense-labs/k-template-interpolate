@@ -1,19 +1,19 @@
 # 有限域契约验证
 
-- 实现提交 `e4ca684d07fe0e6373a4256557d8e0762c916f24`，工具 `k v0.8.5 (runtime 05df1a2ae2ee)`
+- 实现提交 `7d872ae7af5d5b33d42da38f7d29d86abf9faa8d`，工具 `k v0.8.5 (runtime 05df1a2ae2ee)`
 - [端到端程序](../tests/e2e.k) 通过。验证范围为对 JSON 对象做美元花括号插值，支持点路径、双美元转义、each 嵌套列表、if 与 unless、else、当前项与索引、可选 HTML 转义。严格拒绝缺失变量，插入值不二次执行。模板深度 0–128，可限制执行步数与输出字节。仅验证美元语法，未实现任意表达式。
-- [独立判据及枚举](model.k) 生成 150 个观察值，期望为真的有 32 个，为假的有 118 个。
+- [独立判据及枚举](model.k) 生成 151 个观察值，期望为真的有 33 个，为假的有 118 个。
 - 输入边界为外层列表 0–4 项、转义开关、三档深度、五档预算，独立核对两层循环、空分支、超限与失败保留。另测引号、空值、变量遮蔽、字面占位符、错配结束标签、缺失变量和重放。
-- 契约文件 SHA-256 为 `c7ccd3fa8f6dc94bffb60c879768f7be6149697df7bb15bdf5a273a8c7f259d2`。
+- 契约文件 SHA-256 为 `8982e90052acd8b1f9dd3082de0bcfbcc4989d30c6530db8ee4513e6b76ca58a`。
 
 ## 结果
 
 ```text
-states: 299 generated, 150 distinct, 0 left on queue, depth 2
-actions (times enabled): Done=149 Evaluate=149
-VERDICT: PASS
 states: 301 generated, 151 distinct, 0 left on queue, depth 2
 actions (times enabled): Done=150 Evaluate=150
+VERDICT: PASS
+states: 303 generated, 152 distinct, 0 left on queue, depth 2
+actions (times enabled): Done=151 Evaluate=151
 VERDICT: PASS
 ```
 
